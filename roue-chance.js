@@ -475,7 +475,9 @@
   setTimeout(function(){ if (!shown) openRoue(); }, DISCREET ? 90000 : OPEN_DELAY);
 
   // Plancher de temps : la roue ne peut JAMAIS surgir "trop vite" au début de la lecture.
-  var SCROLL_MIN_DELAY = 12000; // scroll : pas avant 12s
+  // scroll : pas avant 12s par défaut ; réglable par page avec window.OFC_ROUE_MIN (ms)
+  var _m = Number(window.OFC_ROUE_MIN);
+  var SCROLL_MIN_DELAY = (window.OFC_ROUE_MIN != null && isFinite(_m) && _m >= 0) ? _m : 12000;
   var EXIT_MIN_DELAY = 6000;    // exit-intent : pas avant 6s (garde le rattrapage de celles qui partent)
 
   var _rTick = false;
