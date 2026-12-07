@@ -1,11 +1,18 @@
 (function(){
   "use strict";
 
-  if (localStorage.getItem('ofc_roue_played') === '1') return;
-  // Une seule fois par visiteuse : pas ré-affichée avant 7 jours si elle l'a déjà vue (même sans jouer).
-  var _shownAt = parseInt(localStorage.getItem('ofc_roue_shown_at') || '0', 10);
-  if (_shownAt && (Date.now() - _shownAt) < 7 * 24 * 60 * 60 * 1000) return;
-  if (sessionStorage.getItem('ofc_roue_shown')) return;
+  // ?roue=test dans l'adresse : force l'affichage immédiat (aperçu), sans tenir compte des gardes ci-dessous.
+  var FORCE_TEST = /[?&]roue=test(&|$)/.test(location.search || '');
+  function _ls(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  if (!FORCE_TEST) {
+    if (_ls('ofc_roue_played') === '1') return;
+    // Déjà inscrite ailleurs sur le site (quiz, guide, pop-up) : on ne lui redemande pas son email.
+    if (_ls('ornella_lead_email')) return;
+    // Une seule fois par visiteuse : pas ré-affichée avant 7 jours si elle l'a déjà vue (même sans jouer).
+    var _shownAt = parseInt(_ls('ofc_roue_shown_at') || '0', 10);
+    if (_shownAt && (Date.now() - _shownAt) < 7 * 24 * 60 * 60 * 1000) return;
+    try { if (sessionStorage.getItem('ofc_roue_shown')) return; } catch (e) {}
+  }
 
   var _a='via-proxy-securise',_b='',_c='';
   var BREVO_KEY=_a+_b+_c;
@@ -216,6 +223,12 @@
   // la roue au scroll ni à 35s pour ne jamais couvrir les tarifs/programmes/boutons d'achat ;
   // seuls l'exit-intent (desktop, celle qui s'en va) et un filet tardif (90s) restent actifs.
   var DISCREET = !!window.OFC_ROUE_DISCREET;
+  // Réglages par page (ignorés en mode discret) : à définir AVANT le chargement de ce script.
+  //   window.OFC_ROUE_DELAY  = délai d'ouverture en ms (défaut 35000)
+  //   window.OFC_ROUE_SCROLL = part de la page défilée qui ouvre la roue, de 0 à 1 (défaut 0.55)
+  var _d = Number(window.OFC_ROUE_DELAY), _s = Number(window.OFC_ROUE_SCROLL);
+  var OPEN_DELAY = (!DISCREET && _d >= 0 && isFinite(_d) && window.OFC_ROUE_DELAY != null) ? _d : 35000;
+  var SCROLL_AT = (!DISCREET && _s > 0 && _s <= 1) ? _s : 0.55;
 
   // Remonte un événement au Pixel Meta (événement perso) + dataLayer GTM. Silencieux si absent.
   function track(evtName, extra){
@@ -407,6 +420,7 @@
 
     played = true;
     localStorage.setItem('ofc_roue_played', '1');
+    try { localStorage.setItem('ornella_lead_email', email); } catch (e) {}
     sendToBrevo(email, prenom, tel, prize);
 
     // Email capturé = vrai Lead (standard Meta, exploitable pour l'optim des pubs) + détail du lot.
@@ -458,7 +472,7 @@
   // filet de sécurité 45s, + exit-intent desktop (souris vers le haut de l'écran, prioritaire).
   // But : ne plus couvrir la page au moment où elle commence à lire (cause n°1 de fermeture).
   // En mode DISCRET, ce premier timer passe à 90s (jamais d'interruption précoce sur une page d'achat).
-  setTimeout(function(){ if (!shown) openRoue(); }, DISCREET ? 90000 : 35000);
+  setTimeout(function(){ if (!shown) openRoue(); }, DISCREET ? 90000 : OPEN_DELAY);
 
   // Plancher de temps : la roue ne peut JAMAIS surgir "trop vite" au début de la lecture.
   var SCROLL_MIN_DELAY = 12000; // scroll : pas avant 12s
@@ -472,7 +486,7 @@
     requestAnimationFrame(function(){
       _rTick = false;
       var scrolled = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
-      if (scrolled >= 0.55) openRoue();
+      if (scrolled >= SCROLL_AT) openRoue();
     });
   }, { passive: true });
 
@@ -482,5 +496,6 @@
     if (e.clientY <= 8) openRoue();
   });
 
-  setTimeout(function(){ if (!shown) openRoue(); }, DISCREET ? 90000 : 45000);
+  setTimeout(function(){ if (!shown) openRoue(); }, DISCREET ? 90000 : Math.max(45000, OPEN_DELAY));
+  if (FORCE_TEST) setTimeout(openRoue, 400);
 })();

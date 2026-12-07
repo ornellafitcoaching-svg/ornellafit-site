@@ -312,6 +312,13 @@ async function joinChallenge(){
     document.getElementById('cvp21Email').value = email;
     document.getElementById('cvp21Form').submit();
 
+    // Le formulaire natif ne garde pas le prénom : on l'enregistre (avec la source) par le proxy du site, sans liste.
+    fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=contacts', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
+      body: JSON.stringify({email: email, attributes: {PRENOM: prenom, SOURCE: 'challenge-ventre-plat'}, updateEnabled: true})
+    }).catch(function(){});
+    try { localStorage.setItem('ornella_lead_email', email); } catch (e) {}
+
     // Send J1 email immediately
     await fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=email', {
       method: 'POST',

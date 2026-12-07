@@ -922,6 +922,18 @@ body{padding-block:0 100px}
     try { await fetch(BREVO_FORM_URL, opts); return true; }
     catch (e) { try { await fetch(BREVO_FORM_URL, opts); return true; } catch (e2) { return false; } }
   }
+  /* Le formulaire natif Brevo ne garde pas le prénom : on l'enregistre (avec la source) par le proxy du site, sans liste. */
+  function savePrenom(email, prenom) {
+    if (prenom && prenom.indexOf('@') !== -1) prenom = '';
+    var attrs = { SOURCE: SOURCE };
+    if (prenom) attrs.PRENOM = prenom;
+    try {
+      fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=contacts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ email: email, attributes: attrs, updateEnabled: true })
+      }).catch(function () {});
+    } catch (e) {}
+  }
   var form = document.getElementById('gate-form');
   if (form) {
     var sending = false;
@@ -935,6 +947,7 @@ body{padding-block:0 100px}
       sending = true; btn.disabled = true; btn.textContent = 'Envoi…';
       var ok = await sendToBrevo(em.value.trim(), pr.value.trim());
       if (ok) {
+        savePrenom(em.value.trim(), pr.value.trim());
         try { localStorage.setItem('guide_form_submitted','1'); localStorage.setItem('leadDone','1'); localStorage.setItem('ornella_lead_email', em.value.trim()); } catch (x) {}
         if (typeof fbq !== 'undefined') fbq('track', 'Lead', { content_name: 'Guide 9 Erreurs - Page complète', source: SOURCE });
         (window.dataLayer = window.dataLayer || []).push({ event: 'lead_guide_9_erreurs', source: SOURCE });
