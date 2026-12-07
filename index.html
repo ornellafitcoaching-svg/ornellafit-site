@@ -693,6 +693,8 @@ document.addEventListener('click',function(e){
 </script>
 <script src="/data/places.js" defer></script>
 <script defer src="/suivi-clics.js"></script>
+<script>window.OFC_ROUE_DELAY=20000;window.OFC_ROUE_SCROLL=0.35;window.OFC_ROUE_MIN=20000;/* accueil : roue jamais avant 20 s, même en défilant vite */</script>
+<script defer src="/roue-chance.js"></script>
 <script>
 {
   /* Nav : filet sous l'en-tête au défilement */
@@ -730,28 +732,18 @@ document.addEventListener('click',function(e){
     io.observe(document.getElementById('hero-cta'));io.observe(document.getElementById('cta-final'));
   }
 
-  /* Pop-up guide gratuit : une seule fois, jamais à l'arrivée.
-     Ordi : intention de sortie. Téléphone : 60 % de défilement ET 30 s sur la page. */
+  /* Pop-up guide gratuit : ne s'ouvre PLUS tout seul (la roue de la chance a pris le relais sur l'accueil).
+     Il s'ouvre uniquement par le lien « /#guide-gratuit ». */
   const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
   const pop=document.getElementById('lead-popup');
-  let shown=false;
-  const allowed=()=>!(ls.get('ornella_lead_email')||ls.get('leadDone')||ls.get('leadPopupSeenAt'));
-  const showLead=()=>{if(shown||!allowed())return;shown=true;ls.set('leadPopupSeenAt',String(Date.now()));pop.classList.add('active')};
   const closeLead=()=>pop.classList.remove('active');
   document.getElementById('lead-close').addEventListener('click',closeLead);
   /* Liens « /#guide-gratuit » des pages programmes : ouvrent directement le guide */
-  const fromLink=()=>{if(location.hash==='#guide-gratuit'){shown=true;pop.classList.add('active')}};
+  /* Venue pour le guide : la roue ne passe pas par-dessus (mode discret) */
+  const fromLink=()=>{if(location.hash==='#guide-gratuit'){window.OFC_ROUE_DISCREET=true;pop.classList.add('active')}};
   fromLink();addEventListener('hashchange',fromLink);
   document.getElementById('lead-overlay').addEventListener('click',closeLead);
   addEventListener('keydown',e=>{if(e.key==='Escape')closeLead()});
-  if(matchMedia('(min-width: 769px)').matches){
-    document.addEventListener('mouseleave',e=>{if(e.clientY<=10)showLead()});
-  }else{
-    let sOk=false,tOk=false;const tryShow=()=>{if(sOk&&tOk)showLead()};
-    setTimeout(()=>{tOk=true;tryShow()},30000);
-    const onS=()=>{const d=document.documentElement,max=d.scrollHeight-d.clientHeight;if(max>0&&scrollY/max>=.6){sOk=true;removeEventListener('scroll',onS);tryShow()}};
-    addEventListener('scroll',onS,{passive:true});
-  }
   document.getElementById('lead-form').addEventListener('submit',e=>{
     e.preventDefault();
     const em=document.getElementById('lead-email').value.trim();

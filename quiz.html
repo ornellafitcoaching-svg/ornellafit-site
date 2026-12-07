@@ -353,6 +353,11 @@ p{margin:0}
 .quiz-email-input:focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(180,81,63,0.12); }
 .quiz-email-input::placeholder { color: rgba(43,32,28,.45); }
 .quiz-email-note { font-size: 0.74rem; color: var(--ink); text-align: center; line-height: 1.55; margin-top: 11px; }
+.quiz-ville { margin: 4px 0 16px; text-align: left; }
+.quiz-ville label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--ink); margin: 0 0 8px 4px; }
+.quiz-ville select, .quiz-contact .quiz-email-input { font-size: 16px; }
+.quiz-ville select { appearance: auto; -webkit-appearance: menulist; margin-bottom: 0; }
+.quiz-contact-err { color: var(--coral); font-size: 0.82rem; margin: -4px 0 10px 4px; min-height: 1em; }
 .quiz-skip { display: block; text-align: center; font-size: 0.8rem; color: var(--ink); margin-top: 15px; cursor: pointer; text-decoration: underline; background: none; border: none; font-family: var(--sans); width: 100%; }
 .quiz-skip:hover { color: var(--ink); }
 
@@ -877,6 +882,24 @@ const RESULTS = {
 /* ===================================================
    STATE
    =================================================== */
+/* Villes proposées quand la visiteuse est en 91 / 92 (zone de déplacement d'Ornella) */
+const VILLES = ['Saulx-les-Chartreux', 'Massy', 'Palaiseau', 'Longjumeau', 'Champlan', 'Villebon-sur-Yvette',
+  'Chilly-Mazarin', 'Épinay-sur-Orge', 'Ballainvilliers', 'Wissous', 'Morangis', 'Antony',
+  'Verrières-le-Buisson', 'Autre ville du 91', 'Autre ville du 92'];
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+/* Numéro français → +33… ; '' si inexploitable (même règle que la roue). */
+function normPhone(v) {
+  const p = String(v || '').replace(/[\s.\-()]/g, '');
+  if (/^0[67]\d{8}$/.test(p)) return '+33' + p.slice(1);
+  if (/^(\+|00)33[67]\d{8}$/.test(p)) return '+33' + p.slice(-9);
+  return '';
+}
+function getVille() { return selections[2] === 0 ? (document.getElementById('qVille')?.value || '') : ''; }
+function getZone()  { return selections[2] === 0 ? 'Essonne / Hauts-de-Seine' : 'Ailleurs en France'; }
+
 let currentStep = 0;
 let selections  = {};   /* { 1: idx, 2: idx, ... } */
 
@@ -886,6 +909,7 @@ let selections  = {};   /* { 1: idx, 2: idx, ... } */
 (function init() {
   buildZoneStep();
   QUESTIONS.forEach((q, i) => buildQuestionStep(q, i + 2));
+  buildContactStep();
   /* Arrivée depuis la silhouette de l'accueil (quiz.html?zones=ventre) :
      zone déjà cochée, on ouvre directement la question 1. */
   try {
@@ -923,24 +947,34 @@ function buildQuestionStep(q, n) {
     <div class="quiz-q-title">${q.title}</div>
     <p class="quiz-q-sub">${q.sub}</p>
     <div class="quiz-options">${opts}</div>
+    ${n === 2 ? `<div class="quiz-ville" id="qVilleWrap" style="display:none;">
+      <label for="qVille">Tu habites où exactement ?</label>
+      <select id="qVille" class="quiz-email-input" onchange="onVilleChange()">
+        <option value="">Choisis ta ville…</option>
+        ${VILLES.map(v => `<option>${v}</option>`).join('')}
+      </select>
+    </div>` : ''}
     <button class="quiz-btn" id="qBtn-${n}" onclick="advance(${n})">Continuer →</button>`;
 
   document.getElementById('qStep-6').before(div);
 }
 
-function buildEmailStep() {
-  document.getElementById('qStep-5').innerHTML = `
+function buildContactStep() {
+  document.getElementById('qStep-6').innerHTML = `
     <button class="quiz-back" onclick="goBack()">← Retour</button>
     <div class="quiz-email-hero">
-      <span class="quiz-email-icon">📩</span>
-      <div class="quiz-q-title" style="margin-bottom:6px;">Ton résultat <em>immédiat</em></div>
-      <p class="quiz-q-sub" style="margin-bottom:0;">Entre ton adresse pour recevoir le détail de l'offre recommandée directement dans ta boîte.</p>
+      <span class="quiz-email-icon">🎯</span>
+      <div class="quiz-q-title" style="margin-bottom:6px;">Ton résultat est <em>prêt</em></div>
+      <p class="quiz-q-sub" style="margin-bottom:0;">Dis-moi où te l'envoyer : tu le vois tout de suite à l'écran et tu le reçois aussi par mail.</p>
     </div>
-    <input type="email" class="quiz-email-input" id="qEmailInput" placeholder="ton@email.com" oninput="onEmailChange()" onkeydown="if(event.key==='Enter')submitQuiz()">
-    <input type="tel" class="quiz-email-input" id="qPhoneInput" placeholder="Ton numéro (optionnel)" onkeydown="if(event.key==='Enter')submitQuiz()">
-    <button class="quiz-btn" id="qBtn-5" onclick="submitQuiz()">Voir mon offre →</button>
-    <p class="quiz-email-note">🔒 Confidentiel · Aucun spam · Désabonnement en 1 clic · Le numéro sert juste à te recontacter plus vite sur WhatsApp</p>
-    <button class="quiz-skip" onclick="submitQuiz(true)">Passer et voir mon résultat directement</button>`;
+    <div class="quiz-contact">
+      <input type="text" class="quiz-email-input" id="qPrenomInput" placeholder="Ton prénom" autocomplete="given-name" autocapitalize="words" oninput="onContactChange()" onkeydown="if(event.key==='Enter')submitContact()">
+      <input type="email" class="quiz-email-input" id="qEmailInput" placeholder="Ton email" autocomplete="email" inputmode="email" oninput="onContactChange()" onkeydown="if(event.key==='Enter')submitContact()">
+      <input type="tel" class="quiz-email-input" id="qPhoneInput" placeholder="Ton numéro WhatsApp (facultatif)" autocomplete="tel" inputmode="tel" onkeydown="if(event.key==='Enter')submitContact()">
+      <p class="quiz-contact-err" id="qContactErr"></p>
+    </div>
+    <button class="quiz-btn" id="qBtn-6" onclick="submitContact()">Voir mon résultat →</button>
+    <p class="quiz-email-note">🔒 Confidentiel · Aucun spam · Désabonnement en 1 clic<br>Le numéro sert seulement à te répondre plus vite sur WhatsApp.</p>`;
 }
 
 /* ===================================================
@@ -997,35 +1031,45 @@ function selectOption(n, j) {
   selections[n] = j;
   /* Activer le bouton suivant */
   const btn = document.getElementById(`qBtn-${n}`);
+  if (n === 2) {
+    /* 91 / 92 : on demande la ville avant de continuer */
+    const wrap = document.getElementById('qVilleWrap');
+    if (wrap) wrap.style.display = j === 0 ? 'block' : 'none';
+    if (btn) btn.classList.toggle('on', j !== 0 || !!getVille());
+    if (j === 0 && !getVille()) setTimeout(() => wrap?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    return;
+  }
   if (btn) btn.classList.add('on');
+}
+
+function onVilleChange() {
+  document.getElementById('qBtn-2')?.classList.toggle('on', selections[2] === 1 || !!getVille());
 }
 
 function advance(n) {
   if (selections[n] === undefined) return;
+  if (n === 2 && selections[2] === 0 && !getVille()) return;
   if (n === 5) {
-    const key = calcResult();
-    renderResult(key);
-    goToStep(7);
-    if (typeof fbq !== 'undefined') fbq('track', 'Lead', { content_name: 'quiz', content_category: key });
-    if (window.ofcGA) ofcGA('quiz_termine', { formule: key, objectif: getObjectif(), zones: [...zones].join(',') });
+    /* Email déjà connu (quiz, guide, roue, pop-up) : résultat direct, on ne redemande rien. */
+    const known = lsGet('ornella_lead_email');
+    if (known && isEmail(known)) { finishQuiz(known, lsGet('ornella_lead_prenom') || '', ''); return; }
+    goToStep(6);
     return;
   }
   goToStep(n + 1);
 }
 
-function onEmailChange() {
-  const val = document.getElementById('qEmailInput')?.value || '';
-  const btn = document.getElementById('qBtn-5');
-  if (!btn) return;
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) btn.classList.add('on');
-  else btn.classList.remove('on');
+function onContactChange() {
+  const prenom = (document.getElementById('qPrenomInput')?.value || '').trim();
+  const email  = (document.getElementById('qEmailInput')?.value || '').trim();
+  document.getElementById('qBtn-6')?.classList.toggle('on', !!prenom && isEmail(email));
 }
 
 function calcResult() {
   /* Q1 (géo) d'abord : hors 91/92, ni domicile ni hybride (présentiel) ne sont possibles.
-     Q3 (format voulu) ensuite : « seule » → Fit Dans Ta Vie, « à distance avec suivi » → distanciel.
-     Pour celles qui veulent être encadrées (Q3 = coach à chaque séance ou mix), Q4 (fréquence
-     souhaitée avec Ornella — remplace l'ancienne question budget) choisit la formule. */
+     Q3 (format voulu) ensuite : « seule » → Fit Dans Ta Vie, « à distance avec suivi » → distanciel,
+     « quelques séances avec mon coach + seule le reste » → hybride (sauf si elle veut 2×/semaine ou plus → domicile).
+     Pour « coach à chaque séance », Q4 (fréquence souhaitée avec Ornella) choisit la formule. */
   const horsIDF = selections[2] === 1;
   const format  = selections[4]; // 0: coach à chaque séance, 1: mix coach+seule, 2: à distance, 3: seule
   const freq    = selections[5]; // 0: 1×/mois, 1: 1×/semaine, 2: 2×/semaine ou +, 3: pas besoin de se voir
@@ -1033,6 +1077,7 @@ function calcResult() {
   if (format === 3) return 'autonomie';   // Seule — j'ai juste besoin d'un bon programme
   if (horsIDF)      return 'distanciel';
   if (format === 2) return 'distanciel';  // À distance avec un vrai suivi régulier
+  if (format === 1) return freq === 2 ? 'domicile' : 'hybride'; // Mix coach + seule
   if (freq === 3)   return 'distanciel';  // Pas besoin de se voir
   if (freq === 1 || freq === 2) return 'domicile'; // 1×/semaine ou plus avec Ornella
   return 'hybride';                       // 1×/mois + seule le reste du temps
@@ -1042,30 +1087,40 @@ function calcResult() {
    SUBMIT + BREVO
    =================================================== */
 
-async function submitQuiz(skip = false) {
-  const emailInput = document.getElementById('qEmailInput');
-  const phoneInput = document.getElementById('qPhoneInput');
-  const email = skip ? '' : (emailInput?.value?.trim() || '');
-  const phone = skip ? '' : (phoneInput?.value?.trim() || '');
+function submitContact() {
+  const err = document.getElementById('qContactErr');
+  let prenom = (document.getElementById('qPrenomInput')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  let email  = (document.getElementById('qEmailInput')?.value || '').trim();
+  const rawTel = (document.getElementById('qPhoneInput')?.value || '').trim();
+  /* Garde-fou : le remplissage auto met parfois l'email dans le champ prénom. */
+  if (prenom.includes('@')) { if (!email) email = prenom; prenom = ''; }
+  if (!prenom) { err.textContent = 'Indique ton prénom.'; document.getElementById('qPrenomInput')?.focus(); return; }
+  if (!isEmail(email)) { err.textContent = 'Vérifie ton adresse email.'; document.getElementById('qEmailInput')?.focus(); return; }
+  const tel = normPhone(rawTel);
+  if (rawTel && !tel) { err.textContent = 'Ce numéro ne semble pas valide (ex. 06 12 34 56 78). Tu peux aussi le laisser vide.'; return; }
+  err.textContent = '';
+  prenom = prenom.charAt(0).toUpperCase() + prenom.slice(1);
+  lsSet('ornella_lead_email', email);
+  lsSet('ornella_lead_prenom', prenom);
+  lsSet('leadDone', '1');
+  lsSet('guide_form_submitted', '1');
+  finishQuiz(email, prenom, tel);
+}
 
-  if (email && typeof fbq !== 'undefined') { fbq('init', '1233548507794099', {em: email}); }
-
-  /* Feedback visuel */
-  const btn = document.getElementById('qBtn-5');
-  if (btn && !skip) {
-    btn.textContent = '⏳ Envoi en cours…';
-    btn.classList.remove('on');
-    btn.style.opacity = '0.7';
-  }
-
-  const resultKey = calcResult();
-
-  if (email) {
-    await sendToBrevo(email, resultKey, '', phone);
-  }
-
-  renderResult(resultKey);
+/* Affiche le résultat tout de suite et envoie le contact à Brevo en arrière-plan. */
+function finishQuiz(email, prenom, tel) {
+  const key = calcResult();
+  renderResult(key, prenom, email);
   goToStep(7);
+  if (typeof fbq !== 'undefined') {
+    fbq('init', '1233548507794099', { em: email });
+    fbq('track', 'Lead', { content_name: 'quiz', content_category: key });
+  }
+  if (window.ofcGA) ofcGA('quiz_termine', { formule: key, objectif: getObjectif(), zones: [...zones].join(',') });
+  /* Un seul envoi par résultat et par visite (évite les doublons si elle recommence le quiz). */
+  const flag = 'quiz_sent_' + key + '_' + email;
+  try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch (e) {}
+  sendToBrevo(email, key, prenom, tel).catch(() => {});
 }
 
 function quizEmailHtml(r, email, prenom) {
@@ -1265,49 +1320,32 @@ async function sendToBrevo(email, resultKey, prenom = '', phone = '') {
   /* 1 — Ajouter le contact à la liste — formulaire natif, plus de clé exposée pour cette étape */
   submitToQuizBrevoForm(email, resultKey);
 
-  /* 1bis — Enregistre le résultat du quiz (prénom, formule recommandée, objectif, programme digital
-     cross-vendu) comme attributs du contact, pour que le résultat soit visible dans Brevo et pas
-     seulement dans l'email envoyé. Le formulaire natif ci-dessus ne porte que l'email.
-     Ajoute aussi le contact à la liste "Leads" du programme digital cross-vendu, en plus de sa
-     liste de formule de coaching. */
+  /* 1bis — UN SEUL appel au proxy du site : prénom, résultat, objectif, programme conseillé, zone, ville,
+     source et numéro (SMS + WHATSAPP au format +33), + listes de la formule et du programme digital.
+     Le formulaire natif ci-dessus ne porte que l'email. Si Brevo refuse (ex. numéro déjà pris par un
+     autre contact), on renvoie sans le numéro : un numéro ne doit jamais faire perdre le contact. */
+  const listIds = [];
+  if (listId) listIds.push(listId);
+  if (produitListId) listIds.push(produitListId);
+  const attrs = {
+    RESULTAT_QUIZ: r ? r.title : resultKey,
+    OBJECTIF: objectif || '',
+    PRODUIT_RECOMMANDE: produit ? produit.label : '',
+    ZONE: getZone(),
+    VILLE: getVille(),
+    SOURCE: 'quiz'
+  };
+  if (prenom) attrs.PRENOM = prenom;
+  const postContact = (a) => fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=contacts', {
+    method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json', 'api-key': BREVO_API_KEY },
+    body: JSON.stringify({ email: email, listIds: listIds, updateEnabled: true, attributes: a })
+  });
   try {
-    const listIds = [];
-    if (listId) listIds.push(listId);
-    if (produitListId) listIds.push(produitListId);
-    await fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=contacts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'api-key': BREVO_API_KEY },
-      body: JSON.stringify({
-        email: email,
-        listIds: listIds,
-        updateEnabled: true,
-        attributes: {
-          PRENOM: prenom || '',
-          RESULTAT_QUIZ: r ? r.title : resultKey,
-          OBJECTIF: objectif || '',
-          PRODUIT_RECOMMANDE: produit ? produit.label : ''
-        }
-      })
-    });
-  } catch (e) {}
-
-  /* 1bis — Numéro de téléphone : le formulaire natif ci-dessus ne porte pas ce champ,
-     donc on l'enregistre via un appel direct à l'API contacts (même clé que pour l'email plus bas). */
-  if (phone) {
-    let sms = phone.replace(/[\s.\-()]/g, '');
-    if (/^0[67]\d{8}$/.test(sms)) sms = '+33' + sms.slice(1);
-    try {
-      await fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=contacts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'api-key': BREVO_API_KEY },
-        body: JSON.stringify({
-          email: email,
-          attributes: { SMS: sms },
-          listIds: listId ? [listId] : [],
-          updateEnabled: true
-        })
-      });
-    } catch (e) {}
+    let res = await postContact(phone ? Object.assign({}, attrs, { SMS: phone, WHATSAPP: phone }) : attrs);
+    if (!res.ok && phone) res = await postContact(attrs);
+  } catch (e) {
+    if (phone) { try { await postContact(attrs); } catch (e2) {} }
   }
 
   /* 2 — Email transactionnel via template Brevo selon résultat */
@@ -1316,7 +1354,7 @@ async function sendToBrevo(email, resultKey, prenom = '', phone = '') {
   if (!templateId) return;
   try {
     await fetch('https://xvetwfqzkkcfchxxifuu.supabase.co/functions/v1/site-brevo?op=email', {
-      method: 'POST',
+      method: 'POST', keepalive: true,
       headers: { 'Content-Type': 'application/json', 'api-key': BREVO_API_KEY },
       body: JSON.stringify({
         to: [{ email, name: prenom || email }],
@@ -1342,8 +1380,8 @@ async function sendToBrevo(email, resultKey, prenom = '', phone = '') {
    RENDER RESULT
    =================================================== */
 
-/* Résultat immédiat : formule, bénéfice, prix, CTA WhatsApp pré-rempli.
-   L'email est facultatif, sous le résultat (mêmes listes Brevo que avant : sendToBrevo). */
+/* Résultat : formule, bénéfice, prix, CTA WhatsApp pré-rempli avec le prénom.
+   Le prénom et l'email sont demandés AVANT (étape 6) ; ici on rappelle juste où part le résultat. */
 const RESULT_PITCH = {
   domicile:   { nom: 'le coaching à domicile', raisons: ['Je viens chez toi avec tout le matériel : zéro trajet, zéro excuse', 'Chaque séance est construite pour toi et ta technique est corrigée en direct', 'Bilan personnalisé offert dès que tu démarres un accompagnement'], des: 'dès 240€ / mois', tarif: 'offres.html#tarif-domicile' },
   hybride:    { nom: 'le coaching Hybride', raisons: ['Une séance avec moi chez toi chaque mois', 'Un programme sur-mesure en vidéo pour t\'entraîner seule le reste de la semaine', 'Un suivi WhatsApp entre nos rendez-vous'], des: 'dès 149€ / mois', tarif: 'offres.html#tarif-hybride' },
@@ -1351,13 +1389,13 @@ const RESULT_PITCH = {
   autonomie:  { nom: 'Fit Dans Ta Vie', raisons: ['Une méthode de 28 jours, à la maison et sans matériel', 'Le Plan A / B / C pour tenir même les semaines chargées', 'Accès à vie, à ton rythme'], des: '49€ · accès à vie', tarif: 'fit-dans-ta-vie.html#achat' }
 };
 
-function renderResult(key) {
+function renderResult(key, prenom = '', email = '') {
   const r = RESULTS[key];
   const c = RESULT_PITCH[key];
   const objectifTxt = zonesText();
   const objectif = getObjectif();
   const produit = PRODUIT_CTA[objectif] || null;
-  const msg = `Bonjour Ornella ! Le quiz m'a recommandé ${c.nom}` +
+  const msg = `Bonjour Ornella ! ${prenom ? `C'est ${prenom}. ` : ''}Le quiz m'a recommandé ${c.nom}` +
               (objectifTxt ? ` (je veux travailler : ${objectifTxt})` : '') + '. On en parle ?';
   const wa = 'https://wa.me/33756834626?text=' + encodeURIComponent(msg);
 
@@ -1374,7 +1412,7 @@ function renderResult(key) {
 
         <div style="text-align:center;margin-bottom:18px;">
           <div style="display:inline-block;background:#F7F3F0;border:1px solid rgba(201,149,122,0.4);color:#C96358;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:5px 14px;border-radius:50px;margin-bottom:12px;">✓ Ton résultat</div>
-          <div style="font-family:Georgia,serif;font-size:1.4rem;color:#1E1616;font-weight:600;">Voici la formule <em>faite pour toi</em></div>
+          <div style="font-family:Georgia,serif;font-size:1.4rem;color:#1E1616;font-weight:600;">${prenom ? escHtml(prenom) + ', voici' : 'Voici'} la formule <em>faite pour toi</em></div>
         </div>
 
         <div id="quizResultCard" style="background:white;border:1.5px solid rgba(201,185,154,0.4);border-radius:18px;padding:26px 22px;box-shadow:0 4px 24px rgba(0,0,0,0.06);margin-bottom:16px;text-align:center;">
@@ -1393,22 +1431,10 @@ function renderResult(key) {
         </a>
         <p style="font-size:0.76rem;color:#9A8080;text-align:center;margin:8px 0 22px;">Ton résultat est déjà écrit dans le message · bilan gratuit 15 min · sans engagement</p>
 
-        <div id="quizMailBox" style="background:#FBF7F4;border:1px solid rgba(201,185,154,0.35);border-radius:16px;padding:18px 18px 16px;">
-          <div style="text-align:center;margin-bottom:12px;">
-            <div style="display:inline-block;background:#C96358;color:#fff;font-size:0.72rem;font-weight:700;letter-spacing:0.08em;padding:5px 12px;border-radius:50px;margin-bottom:8px;">🎁 CADEAU OFFERT</div>
-            <div style="font-size:1rem;font-weight:700;color:#1E1616;line-height:1.35;">Ton guide gratuit : les 9 erreurs qui bloquent tes résultats (ventre, fessiers, énergie)</div>
-            <div style="font-size:0.82rem;color:#6B5A5A;margin-top:4px;">+ ton résultat personnalisé, envoyé par mail</div>
-          </div>
-          <input id="quiz-prenom" type="text" autocomplete="given-name" autocapitalize="words" placeholder="Ton prénom (facultatif)"
-            style="width:100%;box-sizing:border-box;padding:13px 18px;font-size:16px;border:1.5px solid #e0d6cf;border-radius:50px;outline:none;margin-bottom:8px;background:#fff;" />
-          <input id="quiz-email" type="email" autocomplete="email" inputmode="email" placeholder="ton@email.fr"
-            style="width:100%;box-sizing:border-box;padding:13px 18px;font-size:16px;border:1.5px solid #e0d6cf;border-radius:50px;outline:none;margin-bottom:8px;background:#fff;" />
-          <p id="quiz-email-error" style="color:#C96358;font-size:13px;margin:0 0 8px;display:none;">Entre un email valide.</p>
-          <button id="quiz-email-submit" type="button"
-            style="width:100%;padding:13px;background:#fff;color:#C96358;font-size:0.92rem;font-weight:700;border:1.5px solid #C96358;border-radius:50px;cursor:pointer;">
-            Je reçois mon cadeau 🎁
-          </button>
-          <p style="font-size:11.5px;color:#9A8080;margin:8px 0 0;text-align:center;">100 % gratuit · Pas de spam · Désabonnement en 1 clic</p>
+        <div id="quizMailBox" style="background:#FBF7F4;border:1px solid rgba(201,185,154,0.35);border-radius:16px;padding:16px 18px;text-align:center;font-size:0.88rem;color:#3D2B24;line-height:1.6;">
+          ${email ? `📩 Ton résultat part à <strong style="word-break:break-all;">${escHtml(email)}</strong>.<br>` : ''}
+          Et ton guide offert, tu peux le lire tout de suite :
+          <a href="guide-offert.html?acces=1" style="display:block;margin-top:8px;color:#C96358;font-weight:700;">📖 Les 9 erreurs qui bloquent tes résultats →</a>
         </div>
 
         ${produitCtaHTML}
@@ -1420,25 +1446,6 @@ function renderResult(key) {
 
       </div>`;
 
-  document.getElementById('quiz-email-submit').addEventListener('click', function () {
-    const emailInput  = document.getElementById('quiz-email');
-    const prenomInput = document.getElementById('quiz-prenom');
-    let emailVal  = emailInput.value.trim();
-    let prenomVal = prenomInput.value.trim();
-    /* Garde-fou : le remplissage auto met parfois l'email dans le champ prénom. */
-    if (prenomVal.includes('@')) { if (!emailVal) emailVal = prenomVal; prenomVal = ''; }
-    const error = document.getElementById('quiz-email-error');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { error.style.display = 'block'; return; }
-    error.style.display = 'none';
-    sendToBrevo(emailVal, key, prenomVal, '').catch(() => {});
-    try { localStorage.setItem("guide_form_submitted", "1"); } catch(e) {}
-    document.getElementById('quizMailBox').innerHTML = `
-      <div style="text-align:center;font-size:0.88rem;color:#3D2B24;line-height:1.6;">
-        ✅ C'est envoyé à <strong>${escHtml(emailVal)}</strong>.<br>
-        Et ton guide, tu peux le lire tout de suite :
-        <a href="guide-offert.html?acces=1" style="display:inline-block;margin-top:10px;color:#C96358;font-weight:700;">📖 Les 9 erreurs qui t'empêchent d'évoluer →</a>
-      </div>`;
-  });
 }
 
 function restart() {
@@ -1453,10 +1460,10 @@ function restart() {
     const btn = document.getElementById(`qBtn-${n}`);
     if (btn) btn.classList.remove('on');
   });
-  const emailInput = document.getElementById('qEmailInput');
-  if (emailInput) emailInput.value = '';
-  const btn6 = document.getElementById('qBtn-6');
-  if (btn6) { btn6.classList.remove('on'); btn6.textContent = 'Voir mon offre →'; btn6.style.opacity = ''; }
+  const ville = document.getElementById('qVille');
+  if (ville) ville.value = '';
+  const villeWrap = document.getElementById('qVilleWrap');
+  if (villeWrap) villeWrap.style.display = 'none';
   goToStep(0);
 }
 
