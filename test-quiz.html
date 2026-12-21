@@ -1390,9 +1390,11 @@ async function sendToBrevo(email, resultKey, prenom = '', phone = '') {
   const rich = Object.assign({}, attrs, { QUIZ_REPONSES: quizReponsesText(resultKey), QUIZ_DATE: quizDate() });
   const tel = phone ? { SMS: phone, WHATSAPP: phone } : null;
   const essais = tel ? [Object.assign({}, rich, tel), rich, Object.assign({}, attrs, tel), attrs] : [rich, attrs];
+  let numeroEnregistre = false;
   for (const a of essais) {
-    try { const res = await postContact(a); if (res.ok) break; } catch (e) {}
+    try { const res = await postContact(a); if (res.ok) { numeroEnregistre = !!a.SMS; break; } } catch (e) {}
   }
+  if (tel && !numeroEnregistre) quizNumeroRefuse();
 
   /* 2 — Email transactionnel via template Brevo selon résultat */
   const TEMPLATE_IDS = { domicile: 209, hybride: 210, distanciel: 211, autonomie: 212 }; // v3 (sources : emails/quiz-*-v3.html) — précédents : v2 205-208, v1 12-15
@@ -1435,6 +1437,12 @@ const RESULT_PITCH = {
   autonomie:  { nom: 'Fit Dans Ta Vie', raisons: ['Une méthode de 28 jours, à la maison et sans matériel', 'Le Plan A / B / C pour tenir même les semaines chargées', 'Accès à vie, à ton rythme'], des: '49€ · accès à vie', tarif: 'fit-dans-ta-vie.html#achat' }
 };
 
+/* 21/12/2026 : si Brevo n'a pas pu enregistrer le numéro du formulaire, l'encadré « en route » devient une invitation à écrire. */
+function quizNumeroRefuse() {
+  const box = document.getElementById('quizBilanOk');
+  if (box) box.innerHTML = `<h3>Ton bilan perso sur WhatsApp</h3><p style="margin:0;">Ton numéro n'a pas pu être enregistré. Écris-moi directement sur WhatsApp avec le bouton juste au-dessus : je te réponds avec ton bilan perso.</p>`;
+}
+
 /* 21/12/2026 : numéro laissé depuis l'écran de résultat → ajouté à sa fiche Brevo (bilan perso WhatsApp). */
 async function demanderBilan() {
   const err = document.getElementById('qBilanErr');
@@ -1467,7 +1475,7 @@ async function demanderBilan() {
 
 function renderResult(key, prenom = '', email = '', tel = '') {
   const bilanHTML = tel
-    ? `<div class="quiz-bilan"><h3>✅ Ton bilan perso est en route</h3><p style="margin:0;">Je lis tes réponses et je t'envoie ton bilan sur WhatsApp sous 48 h, au ${telAffiche(tel)}.</p></div>`
+    ? `<div class="quiz-bilan" id="quizBilanOk"><h3>✅ Ton bilan perso est en route</h3><p style="margin:0;">Je lis tes réponses et je t'envoie ton bilan sur WhatsApp sous 48 h, au ${telAffiche(tel)}.</p></div>`
     : (email ? `<div class="quiz-bilan" id="quizBilanBox">
           <h3>🎁 Ton bilan perso sur WhatsApp</h3>
           <p>Laisse ton numéro : je lis tes réponses et je t'envoie ton bilan perso (ce qui va marcher pour toi et par quoi commencer). Sous 48 h, gratuit et sans engagement.</p>
