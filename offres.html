@@ -479,6 +479,17 @@ details.acc>div{padding-bottom:16px;display:grid;gap:12px;font-size:.95rem}
 .sticky2{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
 .sticky2 .btn{min-height:50px;padding:0 12px;font-size:.95rem}
 .sticky2 .btn--ghost{background:#fff}
+/* 29/12/2026 : appel Calendly à côté de WhatsApp, carte pro */
+.hero-act .btn+.btn{margin-top:10px}
+@media(min-width:620px){.hero-act .btn:first-child{margin-right:10px}}
+.final .btn--ghost{background:transparent;color:#fff;border:1.5px solid #fff;box-shadow:none}
+.final .btn--ghost:hover{background:rgba(255,255,255,.12)}
+.final .btn+.btn--ghost{margin-top:10px}
+@media(min-width:620px){.final .btn+.btn--ghost{margin:30px 0 0 10px}}
+.cred-pro{margin-top:18px;font-size:.92rem}
+.cred-pro a{font-weight:600;text-underline-offset:4px}
+#cta-appel{margin-top:10px}
+@media(min-width:620px){#cta-appel{margin:0 0 0 10px}}
 </style>
 </head>
 <body>
@@ -512,7 +523,8 @@ details.acc>div{padding-bottom:16px;display:grid;gap:12px;font-size:.95rem}
     <p class="hero-sub">Ventre, fessiers, perte de poids, post-partum : un programme construit pour ton corps, et une coach qui ne te lâche pas. À domicile en Essonne, ou à distance partout en France.</p>
     <div class="hero-act">
       <a href="https://wa.me/33756834626?text=Bonjour%20Ornella%20!%20Je%20ne%20sais%20pas%20quelle%20formule%20choisir%2C%20peux-tu%20m'aider%20%3F" class="btn" id="hero-cta" target="_blank" rel="noopener" onclick="if(typeof fbq!=='undefined')fbq('trackCustom','Clic_WhatsApp_Hero',{page:'offres'})">Aide-moi à choisir : échange gratuit 15 min</a>
-      <p class="hero-note">Par WhatsApp · sans engagement · tu décides après</p>
+      <a href="https://calendly.com/ornellafit-coaching" class="btn btn--ghost" target="_blank" rel="noopener">Réserver un appel de 15 min</a>
+      <p class="hero-note">Par WhatsApp ou par téléphone · sans engagement · tu décides après</p>
       <p class="hero-quiz"><a href="#tarifs" class="link" data-tab="hyb">Voir les tarifs</a> · ou <a href="quiz.html?utm_source=site&amp;utm_medium=offres&amp;utm_content=hero" class="link">fais le quiz en 2 min</a></p>
     </div>
     <div class="fete" id="offre-fetes"><b>Offre des fêtes · jusqu'au 20 décembre</b>Tu démarres ton coaching avant le 20/12 ? Ton 1er mois de nutrition est offert. <a href="https://wa.me/33756834626?text=Bonjour%20Ornella%20%21%20Je%20veux%20profiter%20de%20l%27offre%20des%20f%C3%AAtes%20%281er%20mois%20de%20nutrition%20offert%29%20%F0%9F%98%8A" target="_blank" rel="noopener" onclick="if(typeof fbq!=='undefined')fbq('trackCustom','Clic_WhatsApp_Fetes',{page:'offres'})">J'en profite →</a></div>
@@ -522,6 +534,7 @@ details.acc>div{padding-bottom:16px;display:grid;gap:12px;font-size:.95rem}
       <li><b>Diplômée d'État</b>ancienne compétitrice fitness</li>
       <li><b>Post-partum</b>ma spécialité</li>
     </ul>
+    <p class="cred-pro">Coach sportive diplômée d'État · <a href="https://recherche-educateur.sports.gouv.fr" target="_blank" rel="noopener">carte pro n° 09126ED0021, à vérifier sur le site du ministère</a></p>
     <div class="strip-h"><span>Résultats réels de clientes</span><a href="transformations.html" class="link" style="padding:0">Tout voir</a></div>
     <div class="strip">
       <a href="transformations.html#transfo-louise"><img src="images/avis/louise.webp" width="720" height="720" alt="Avant / après de Louise, coachée à domicile : −9 cm de tour de taille" decoding="async"><b>Louise</b> · −9 cm de tour de taille</a>
@@ -882,6 +895,7 @@ details.acc>div{padding-bottom:16px;display:grid;gap:12px;font-size:.95rem}
       <p>Pas besoin de choisir seule entre domicile, hybride ou distance. Dis-moi où tu en es : en 15 minutes sur WhatsApp, je t'oriente vers la formule faite pour toi, sans engagement.</p>
     </div>
     <a href="https://wa.me/33756834626?text=Bonjour%20Ornella%20!%20Je%20ne%20sais%20pas%20quelle%20formule%20choisir%2C%20peux-tu%20m'aider%20%3F" class="btn" target="_blank" rel="noopener">Échange gratuit 15 min : je t'aide à choisir</a>
+    <a href="https://calendly.com/ornellafit-coaching" class="btn btn--ghost" target="_blank" rel="noopener" id="cta-appel">Réserver un appel de 15 min</a>
     <p class="hero-note">Réponse perso · aucune carte bancaire · tu décides après</p>
     <p class="lbl" style="margin-top:34px">Tu préfères déjà tester concrètement ? Deux formules d'essai, déduites si tu continues :</p>
     <div class="essai">
@@ -944,6 +958,7 @@ details.acc>div{padding-bottom:16px;display:grid;gap:12px;font-size:.95rem}
     <h2>Prête à <span class="hl">commencer ?</span></h2>
     <p>Écris-moi ton objectif, je te réponds sous 24h avec la formule qui te correspond.</p>
     <a href="https://wa.me/33756834626?text=Bonjour%20Ornella%20!%20Mon%20objectif%20%3A%20%5Bventre%20%2F%20perte%20de%20poids%20%2F%20fessiers%20%2F%20post-partum%5D.%20Je%20suis%20%C3%A0%20%5Bville%5D.%20On%20en%20parle%20%3F" class="btn" target="_blank" rel="noopener">Je réserve mon bilan offert</a>
+    <a href="https://calendly.com/ornellafit-coaching" class="btn btn--ghost" target="_blank" rel="noopener">Réserver un appel de 15 min</a>
     <p class="small">Bilan personnalisé offert dès que tu démarres un accompagnement · réponse sous 24h · <span data-ofc-places-dom>places à domicile limitées ce mois-ci</span></p>
     <p class="small">Comment ça se passe : tu m'écris → on choisit ta formule → bilan personnalisé offert → on démarre.</p>
     <div class="links">
