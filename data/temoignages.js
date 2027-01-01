@@ -76,7 +76,7 @@ window.OFC_TEMOIGNAGES = [
     formule: 'Coaching sur-mesure · 3 mois',
     resultat: '−4 kg en 3 mois',
     texte: 'Elle tournait en rond depuis des années sans programme fait pour elle. On a tout repris de zéro, sans se presser.',
-    photo: 'images/avis/chantal.webp',
+    photo: 'images/avis/chantal.webp?v=2',
     alt: 'Avant / après de Chantal, cliente coachée par Ornella',
     lien: 'offres.html#formules',
     lienTexte: 'Voir les formules de coaching'
